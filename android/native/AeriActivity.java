@@ -33,12 +33,6 @@ public final class AeriActivity extends NativeActivity {
         super.onCreate(state);
     }
 
-    @Override public void onWindowFocusChanged(boolean focused) {
-        super.onWindowFocusChanged(focused);
-        if (focused) getWindow().getDecorView().setSystemUiVisibility(
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
-    }
-
     // Only the app's native threads call this. Blocking operations are dispatched
     // by Aeri on worker threads and the Android main looper stays responsive.
     public String aeriRequest(String op, String value) {
@@ -61,6 +55,7 @@ public final class AeriActivity extends NativeActivity {
                 return "";
             case "open":
                 runOnUiThread(() -> {
+                    if (value.equals(getFilesDir().getPath())) { shareLogs(); return; }
                     Uri uri = Uri.parse(value);
                     if ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) {
                         try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
@@ -93,6 +88,20 @@ public final class AeriActivity extends NativeActivity {
             catch (InterruptedException e) { Thread.currentThread().interrupt(); return ""; }
             finally { pending = null; }
         }
+    }
+
+    // Settings > About > Log files. No other app sees the folder, so their ends go out as text.
+    private void shareLogs() {
+        StringBuilder text = new StringBuilder();
+        for (String name : new String[]{"aeri.prev.log", "aeri.log"}) {
+            try {
+                byte[] log = java.nio.file.Files.readAllBytes(new File(getFilesDir(), name).toPath());
+                int from = Math.max(0, log.length - 30000);
+                text.append("== ").append(name).append('\n').append(new String(log, from, log.length - from)).append('\n');
+            } catch (IOException ignored) {}
+        }
+        startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text.toString()), null));
     }
 
     private void files(String op, JSONObject args, ArrayBlockingQueue<String> queue) throws Exception {

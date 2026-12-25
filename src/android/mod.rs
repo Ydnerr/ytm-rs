@@ -41,6 +41,15 @@ pub fn message(action: &str, value: &str) {
     if let Err(e) = request(action, value) { log::warn!("Android {action}: {e}"); }
 }
 
+/// What's left of the window between the status and navigation bars, which stay in sight.
+pub fn between_bars(window: egui::Rect) -> egui::Rect {
+    let Some(app) = ACTIVITY.lock().unwrap().clone() else { return window };
+    let inside = app.content_rect();
+    let Some(px) = app.native_window().filter(|_| inside.bottom > inside.top) else { return window };
+    let points = |x: i32, y: i32| egui::pos2(x as f32, y as f32) * (window.width() / px.width() as f32);
+    egui::Rect::from_min_max(points(inside.left, inside.top), points(inside.right, inside.bottom)).intersect(window)
+}
+
 mod layout;
 pub use layout::{Layout, slider_touch};
 

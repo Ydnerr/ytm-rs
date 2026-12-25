@@ -2,16 +2,20 @@ package app.aerimusic.android;
 
 import android.app.*;
 import android.content.*;
+import android.graphics.*;
 import android.media.*;
 import android.media.session.*;
 import android.os.*;
+import java.io.*;
+import java.net.URL;
 import org.json.*;
 
 public final class PlayerService extends Service {
     private static native void command(int action, long position);
     private static final String CHANNEL = "playback";
     private static PlayerService active;
-    private static String title = "", artist = "", album = "";
+    private static String title = "", artist = "", album = "", cover = "";
+    private static Bitmap art;
     private static String play = "", pause = "", next = "", previous = "";
     private static long duration, position;
     private static boolean playing;
@@ -44,6 +48,12 @@ public final class PlayerService extends Service {
                 artist = state.optString("artist");
                 album = state.optString("album", "");
                 duration = state.optLong("duration", -1);
+                String from = state.optString("cover");
+                if (!from.equals(cover)) {
+                    cover = from;
+                    art = null;
+                    new Thread(() -> fetch(from)).start();
+                }
             } else {
                 playing = state.getBoolean("playing");
                 position = state.getLong("position");
@@ -53,6 +63,18 @@ public final class PlayerService extends Service {
         } catch (JSONException | RuntimeException e) {
             android.util.Log.w(CHANNEL, "Media session unavailable", e);
         }
+    }
+
+    // The cover, from the web or a file. The song shows without it until it's here.
+    private static void fetch(String from) {
+        try (InputStream in = from.startsWith("http") ? new URL(from).openStream() : new FileInputStream(from)) {
+            Bitmap got = BitmapFactory.decodeStream(in);
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (!from.equals(cover)) return;
+                art = got;
+                if (active != null) active.refresh();
+            });
+        } catch (IOException e) { android.util.Log.w(CHANNEL, "No cover", e); }
     }
 
     @Override public void onCreate() {
@@ -67,7 +89,7 @@ public final class PlayerService extends Service {
             .setOnAudioFocusChangeListener(change -> {
                 if (change < 0 && playing) { command(0, 0); paused(); }
             }).build();
-        session = new MediaSession(this, "Aeri");
+        session = new MediaSession(this, "Aeri A");
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPause() { command(0, 0); paused(); }
             @Override public void onPlay() { command(1, 0); playing = true; refresh(); }
@@ -77,7 +99,7 @@ public final class PlayerService extends Service {
         });
         session.setActive(true);
         getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel(CHANNEL, "Aeri", NotificationManager.IMPORTANCE_LOW));
+            new NotificationChannel(CHANNEL, "Aeri A", NotificationManager.IMPORTANCE_LOW));
         IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(unplug, filter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(unplug, filter);
@@ -108,13 +130,14 @@ public final class PlayerService extends Service {
             .putString(MediaMetadata.METADATA_KEY_TITLE, title)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
             .putString(MediaMetadata.METADATA_KEY_ALBUM, album)
+            .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art)
             .putLong(MediaMetadata.METADATA_KEY_DURATION, duration).build());
         session.setPlaybackState(new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE |
                 PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
             .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position, playing ? 1f : 0f).build());
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, AeriActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        startForeground(1, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.icon)
+        startForeground(1, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.icon).setLargeIcon(art)
             .setContentTitle(title).setContentText(artist).setContentIntent(open)
             // Android 8–12 use explicit actions. Newer releases read the session state.
             .setOnlyAlertOnce(true)

@@ -3275,6 +3275,7 @@ impl eframe::App for App {
         #[cfg(target_os = "android")]
         {
             self.touch.adapt_input(ctx, raw);
+            raw.screen_rect = raw.screen_rect.map(crate::android::between_bars);
         }
         self.zoom = ctx.zoom_factor();
         dev::dev_script(ctx, raw);

@@ -1602,6 +1602,9 @@ const CANDIDATES: &[(&str, u32)] = &[
     ("/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc", 0),
     ("/usr/share/fonts/truetype/noto/NotoSansSymbols2-Regular.ttf", 0),
     ("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 0),
+    // Android.
+    ("/system/fonts/NotoSansCJK-Regular.ttc", 0),
+    ("/system/fonts/NotoSansSymbols-Regular-Subsetted.ttf", 0),
 ];
 
 // Native color emoji fonts, after the other fallbacks: these keep drawing the plain symbols
@@ -1617,6 +1620,7 @@ const COLOR_EMOJI: &[&str] = &[
     "/usr/share/fonts/noto-emoji/NotoColorEmoji.ttf",
     "/usr/share/fonts/google-noto-color-emoji-fonts/NotoColorEmoji.ttf",
     "/usr/share/fonts/noto/NotoColorEmoji.ttf",
+    "/system/fonts/NotoColorEmoji.ttf",
 ];
 
 /// Ascent and line height in em, as egui lays text out (skrifa's metrics: OS/2 typo

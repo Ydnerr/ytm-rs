@@ -11,6 +11,6 @@ for arch in "${@:-aarch64}"; do
     triple=$arch-linux-android
     export CC_${arch}_linux_android=${triple}26-clang CXX_${arch}_linux_android=${triple}26-clang++ AR_${arch}_linux_android=llvm-ar
     export CARGO_TARGET_${arch^^}_LINUX_ANDROID_LINKER=${triple}26-clang
-    cargo rustc --locked --target "$triple" -- -C link-arg=-Wl,-z,max-page-size=16384
+    cargo rustc --locked --target "$triple" ${PROFILE:+--profile "$PROFILE"} -- -C link-arg=-Wl,-z,max-page-size=16384
 done
 ./package.sh "$@"

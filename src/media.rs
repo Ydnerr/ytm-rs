@@ -216,7 +216,7 @@ impl Media {
         {
             #[cfg(target_os = "android")]
             crate::android::message("media", &serde_json::json!({
-                "title":t.title,"artist":t.artist,"album":t.album,
+                "title":t.title,"artist":t.artist,"album":t.album.as_deref().unwrap_or(""),"cover":t.cover.as_deref().unwrap_or(""),
                 "play":crate::tr!("ui-play").to_string(), "pause":crate::tr!("ui-pause").to_string(),
                 "next":crate::tr!("ui-next").to_string(), "previous":crate::tr!("ui-previous").to_string(),
                 "duration":t.len.map(|v| v.as_millis())

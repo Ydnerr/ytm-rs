@@ -8,7 +8,10 @@ out=$(pwd)/../build/native
 mkdir -p "$out"/{res/drawable-nodpi,classes,gen}
 cp ../../assets/icon/icon.png "$out/res/drawable-nodpi"
 "$BT/aapt2" compile --dir "$out/res" -o "$out/res.zip"
-"$BT/aapt2" link -I "$PLATFORM" --manifest AndroidManifest.xml --java "$out/gen" -o "$out/base.apk" "$out/res.zip"
+# An ID of its own, so it installs beside the official app. The Java code keeps its package.
+"$BT/aapt2" link -I "$PLATFORM" --manifest AndroidManifest.xml --java "$out/gen" -o "$out/base.apk" "$out/res.zip" \
+    --rename-manifest-package io.github.ydnerr.aeri --version-code "${VERSION_CODE:-1}" \
+    --version-name "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" ${DEBUG_APK:+--debug-mode}
 compiler=(javac -source 8 -target 8)
 if [[ -n ${ECJ:-} ]]; then compiler=(java -jar "$ECJ" -1.8); fi
 "${compiler[@]}" -encoding UTF-8 -classpath "$PLATFORM" -d "$out/classes" *.java "$out/gen/app/aerimusic/android/R.java"
