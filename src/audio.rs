@@ -2170,7 +2170,7 @@ fn run(
     // Dev hook: YTM_DEVICE_LOST=<secs> acts as if the output device disconnected that
     // long into the first song (the error callback firing for a device that's gone).
     let mut dev_lost = std::env::var("YTM_DEVICE_LOST").ok().and_then(|v| v.parse::<f32>().ok()).map(Duration::from_secs_f32);
-    let idle_close = if crate::phone::on() { IDLE_CLOSE_PHONE } else { IDLE_CLOSE };
+    let idle_close = if crate::phone::on() && !cfg!(target_os = "android") { IDLE_CLOSE_PHONE } else { IDLE_CLOSE };
     // Since when nothing has played, to let go of the device after `idle_close`.
     let mut idle_since: Option<Instant> = Some(Instant::now());
     // When a pause fading out really pauses the players.

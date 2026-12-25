@@ -1,4 +1,4 @@
-//! Phones (Cheip OS and other Linux phone shells): one small window, always the whole
+//! Phones (Android, Cheip OS and other Linux phone shells): one small window, always the whole
 //! screen, no title bar, a finger instead of a pointer. The pages are the desktop's. What
 //! changes is around them: tabs along the bottom instead of the sidebar, and a player bar
 //! with room for a thumb.
@@ -16,11 +16,11 @@ const NARROW: f32 = 700.0;
 
 static IS_NARROW: AtomicBool = AtomicBool::new(false);
 
-/// Whether this is a phone's shell: Cheip OS says so in `XDG_CURRENT_DESKTOP`. `YTM_PHONE`
-/// set to 1 or 0 decides it anywhere.
+/// Whether this is a phone: Android always is, and Cheip OS says so in `XDG_CURRENT_DESKTOP`.
+/// `YTM_PHONE` set to 1 or 0 decides it anywhere else.
 pub fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| decide(std::env::var("YTM_PHONE").ok().as_deref(), &std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default()))
+    cfg!(target_os = "android") || *ON.get_or_init(|| decide(std::env::var("YTM_PHONE").ok().as_deref(), &std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default()))
 }
 
 fn decide(forced: Option<&str>, desktop: &str) -> bool {
@@ -34,7 +34,7 @@ fn decide(forced: Option<&str>, desktop: &str) -> bool {
 /// Once a frame, before anything is laid out: whether the window has the phone layout.
 pub fn sync(ctx: &egui::Context) {
     IS_NARROW.store(on() && ctx.content_rect().width() < NARROW, Ordering::Relaxed);
-    if on() {
+    if on() && !cfg!(target_os = "android") {
         // The shell drops the picture of a window it hides, and nothing tells the app that
         // it's back on screen: with a frame due every second, it's drawn again at once.
         ctx.request_repaint_after(Duration::from_secs(1));

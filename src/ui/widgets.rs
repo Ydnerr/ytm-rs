@@ -3192,7 +3192,7 @@ pub(super) enum ShelfDrag {
 pub(super) fn shelf_drag(ui: &Ui, resp: &Response, state_id: egui::Id) -> ShelfDrag {
     use egui::style::ScrollAnimation;
     /// How far a drag goes before it counts (and before its direction does), points.
-    const LOCK: f32 = 6.0;
+    const LOCK: f32 = if cfg!(target_os = "android") { 9.0 } else { 6.0 };
     /// How much of the speed at letting go it coasts on: points per point/second.
     const COAST: f32 = 0.3;
     let (mut moved, mut axis, mut finger): (Vec2, Option<usize>, bool) = ui.ctx().data(|d| d.get_temp(state_id)).unwrap_or((Vec2::ZERO, None, false));

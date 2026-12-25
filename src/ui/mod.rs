@@ -1234,6 +1234,8 @@ pub struct App {
     good_window: Option<String>,
     /// The sidebar is a narrow icon rail.
     sidebar_collapsed: bool,
+    #[cfg(target_os = "android")]
+    touch: crate::android::Layout,
     actions: Vec<Action>,
     dialog: Option<Dialog>,
     /// What the Add to playlist dialog's Done sent, until YouTube Music answers.
@@ -1642,6 +1644,8 @@ impl App {
             hidden_since: None,
             trim: Trim::No,
             good_window: get("window"),
+            #[cfg(target_os = "android")]
+            touch: Default::default(),
             sidebar_collapsed: get("sidebar_collapsed").is_some_and(|v| v == "1"),
             update_checked: None,
             update_announced: false,
@@ -2026,6 +2030,9 @@ impl App {
         } else if self.fullscreen || self.np_open || self.settings_open || self.search_all_shown().is_some() || !self.back.is_empty() {
             self.nav_back(ctx);
         } else {
+            #[cfg(target_os = "android")]
+            crate::android::message("background", "");
+            #[cfg(not(target_os = "android"))]
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
     }
@@ -3265,6 +3272,10 @@ impl eframe::App for App {
     }
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        #[cfg(target_os = "android")]
+        {
+            self.touch.adapt_input(ctx, raw);
+        }
         self.zoom = ctx.zoom_factor();
         dev::dev_script(ctx, raw);
         if crate::phone::on() && crate::phone::take_back(&mut raw.events) {
@@ -3394,7 +3405,10 @@ impl App {
     fn save_to(&mut self, storage: &mut dyn eframe::Storage) {
         // Where eframe reads it back from, before it sizes the window: the saved size is
         // in points at this zoom. Everything else in egui's memory starts fresh.
-        storage.set_string("egui", format!("(options:(zoom_factor:{:?}))", self.zoom));
+        let zoom = self.zoom;
+        #[cfg(target_os = "android")]
+        let zoom = self.touch.saved_zoom(zoom);
+        storage.set_string("egui", format!("(options:(zoom_factor:{zoom:?}))"));
         if std::env::var_os("YTM_MUTE").is_none() {
             storage.set_string("volume", self.audio.own_volume().to_string());
         }

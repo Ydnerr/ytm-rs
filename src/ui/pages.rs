@@ -1,5 +1,7 @@
 //! Page bodies. Every page fades and slides in when navigated to.
 
+#[cfg(target_os = "android")]
+use crate::android::rfd;
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
@@ -453,10 +455,13 @@ fn find_box_right(ui: &mut Ui, find: &mut ListFind, sel: &mut Selection, page: &
 /// `busy`: it can't be sorted for now; `sorting`: because a sort of it is under way.
 #[allow(clippy::too_many_arguments)]
 fn find_tools(ui: &mut Ui, find: &mut ListFind, sel: &mut Selection, page: &Page, tracks: &[Track], saved: &[PlaylistSort], busy: bool, sorting: bool, acts: &mut Vec<Action>, right: bool) {
+    // On a phone they get a line of their own, from its left edge.
+    let phone = crate::phone::narrow();
+    let (right, width) = (right && !phone, if phone { ui.max_rect().width() } else { ui.available_width() });
     let layout = if right { egui::Layout::right_to_left(egui::Align::Center) } else { egui::Layout::left_to_right(egui::Align::Center) };
     // A row of its own height: on a line of its own (under the page's buttons) the rest of
     // the page's height would be taken, with the row centred in it.
-    ui.allocate_ui_with_layout(vec2(ui.available_width(), 38.0), layout, |ui| {
+    ui.allocate_ui_with_layout(vec2(width, 38.0), layout, |ui| {
         if right {
             find_field(ui, find, sel, page, tracks);
         }
@@ -1982,7 +1987,12 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     if scrim > 0.002 {
         super::shell::picture_wash(ui.painter(), hero, egui::CornerRadius::same(theme::corner(14.0) as u8), theme::corner(14.0), egui::Rangef::new(base.y - 210.0, base.y - 110.0), 0.0, scrim);
     }
-    ui.painter().text(base - vec2(0.0, 44.0), Align2::LEFT_BOTTOM, &a.name, theme::bold(if crate::phone::narrow() { 30.0 } else { 58.0 }), Color32::WHITE);
+    if crate::phone::narrow() {
+        let name = widgets::galley_wrapped(ui, &a.name, theme::bold(30.0), Color32::WHITE, w - 28.0, 3);
+        ui.painter().galley(base - vec2(0.0, 44.0 + name.size().y), name, Color32::WHITE);
+    } else {
+        ui.painter().text(base - vec2(0.0, 44.0), Align2::LEFT_BOTTOM, &a.name, theme::bold(58.0), Color32::WHITE);
+    }
     let numbers: Vec<String> = [
         a.subscribers.map(|s| crate::tr!("status-subscribers", count = s, shown = crate::i18n::count(s))),
         a.monthly_audience.map(|m| crate::tr!("status-monthly-audience", count = m, shown = crate::i18n::count(m))),
@@ -1994,7 +2004,7 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
         ui.painter().text(base - vec2(0.0, 18.0), Align2::LEFT_BOTTOM, numbers.join(" • "), theme::regular(14.0), theme::text_dim());
     }
     ui.add_space(18.0);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         let first = songs().next();
         play_pill(ui, acts, &Target::Artist(id.to_owned()), || {
@@ -2216,7 +2226,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
             list(ui, &rows, &app.liked, h, true, plain, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
         }
         LibTab::Uploads => {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if pill(ui, crate::tr!("nav-upload-music"), Some(icon::UPLOAD), true).clicked() {
                     app.pick_uploads(ui.ctx());
                 }
@@ -2250,7 +2260,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 return;
             }
             let Some(songs) = &app.downloads else { return };
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if !songs.is_empty() {
                     if pill(ui, crate::tr!("ui-play"), Some(icon::PLAY), true).clicked() {
                         app.actions.push(play_all(&app.find, &app.page, songs));
@@ -2316,7 +2326,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 ui.label(RichText::new(crate::tr!("nav-empty")).color(theme::text_dim()));
             }
             if !liked.is_empty() {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if pill(ui, crate::tr!("ui-play"), Some(icon::PLAY), true).clicked() {
                         app.actions.push(play_all(&app.find, &app.page, liked));
                     }
@@ -2347,7 +2357,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 LibTab::Songs | LibTab::Saved | LibTab::History | LibTab::Uploads | LibTab::Downloads => unreachable!(),
             };
             let page = &app.page;
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if tab == LibTab::Playlists && pill(ui, crate::tr!("ui-new-playlist"), None, false).clicked() {
                     app.actions.push(Action::NewPlaylist(Vec::new()));
                 }
@@ -2884,7 +2894,9 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_song_info(app, ui);
             settings_sharing(app, ui);
             settings_home(app, ui);
-            settings_window(app, ui);
+            if !cfg!(target_os = "android") {
+                settings_window(app, ui);
+            }
         }
         SettingsTab::Downloads => settings_downloads(app, ui),
         SettingsTab::Shortcuts => {
@@ -2901,7 +2913,9 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_storage(app, ui);
         }
         SettingsTab::About => {
-            settings_updates(app, ui);
+            if !cfg!(target_os = "android") {
+                settings_updates(app, ui);
+            }
             settings_about(app, ui);
             if !filtering() {
                 settings_sign_off(app, ui);
@@ -3549,20 +3563,23 @@ fn settings_sound(app: &mut App, ui: &mut Ui) {
         divider(ui);
         stereo_settings(app, ui);
         divider(ui);
-        let desc = if cfg!(windows) { tr!("settings-output-device-desc") } else { tr!("settings-output-device-desc-system") };
-        setting_row(ui, tr!("settings-output-device"), Some(desc), |ui| {
-            play_on_picker(app, ui);
-        });
-        // For a keyboard shortcut to switch between, which a phone hasn't got.
-        if !crate::phone::on() {
-            divider(ui);
-            setting_row(ui, tr!("settings-pinned-devices"), Some(tr!("settings-pinned-devices-desc")), |ui| {
-                pinned_device_picker(app, ui, Slot::A);
-                ui.add_space(8.0);
-                pinned_device_picker(app, ui, Slot::B);
+        // Android picks the output itself.
+        if !cfg!(target_os = "android") {
+            let desc = if cfg!(windows) { tr!("settings-output-device-desc") } else { tr!("settings-output-device-desc-system") };
+            setting_row(ui, tr!("settings-output-device"), Some(desc), |ui| {
+                play_on_picker(app, ui);
             });
+            // For a keyboard shortcut to switch between, which a phone hasn't got.
+            if !crate::phone::on() {
+                divider(ui);
+                setting_row(ui, tr!("settings-pinned-devices"), Some(tr!("settings-pinned-devices-desc")), |ui| {
+                    pinned_device_picker(app, ui, Slot::A);
+                    ui.add_space(8.0);
+                    pinned_device_picker(app, ui, Slot::B);
+                });
+            }
+            divider(ui);
         }
-        divider(ui);
         let label = tr!("settings-local-network");
         setting_row(ui, label, Some(tr!("settings-local-network-desc")), |ui| {
             if toggle(ui, &mut app.local_network, label).changed() {
@@ -4082,10 +4099,12 @@ fn settings_themes(app: &mut App, ui: &mut Ui) {
         divider(ui);
         {
             use super::AccentSource;
-            // System is offered where there's a system accent to follow (Windows).
+            // System is offered where there's a system accent to follow (Windows, Android 12).
             let has_system = theme::system_accent().is_some();
             let desc = if app.accent_source == AccentSource::File {
                 tr!("settings-accent-desc-file").to_owned()
+            } else if has_system && cfg!(target_os = "android") {
+                tr!("android-accent-desc").to_owned()
             } else if has_system {
                 tr!("settings-accent-desc-windows").to_owned()
             } else {
@@ -4627,31 +4646,33 @@ fn settings_advanced(app: &mut App, ui: &mut Ui) {
             });
             divider(ui);
         }
-        let api = crate::renderer::api_name();
-        let title = tr!("settings-draw-with", api = api);
-        let desc = tr!("extra-renderer-desc", api = api);
-        setting_row(ui, &title, Some(&desc), |ui| {
-            if toggle(ui, &mut app.wgpu_renderer, &title).changed() {
-                use crate::renderer::Renderer;
-                let r = if app.wgpu_renderer { Renderer::Wgpu } else { Renderer::OpenGl };
-                if let Err(e) = crate::renderer::save(app.backend.data_dir(), r) {
-                    log::warn!("renderer: couldn't save the setting: {e}");
-                }
-            }
-        });
-        if cfg!(windows) {
-            divider(ui);
-            let title = tr!("settings-disable-rtss");
-            let desc = tr!("settings-disable-rtss-desc");
-            setting_row(ui, title, Some(desc), |ui| {
-                if toggle(ui, &mut app.disable_rtss, title).changed()
-                    && let Err(e) = crate::rtss::save(app.backend.data_dir(), app.disable_rtss)
-                {
-                    log::warn!("rtss: couldn't save the setting: {e}");
+        if !cfg!(target_os = "android") {
+            let api = crate::renderer::api_name();
+            let title = tr!("settings-draw-with", api = api);
+            let desc = tr!("extra-renderer-desc", api = api);
+            setting_row(ui, &title, Some(&desc), |ui| {
+                if toggle(ui, &mut app.wgpu_renderer, &title).changed() {
+                    use crate::renderer::Renderer;
+                    let r = if app.wgpu_renderer { Renderer::Wgpu } else { Renderer::OpenGl };
+                    if let Err(e) = crate::renderer::save(app.backend.data_dir(), r) {
+                        log::warn!("renderer: couldn't save the setting: {e}");
+                    }
                 }
             });
+            if cfg!(windows) {
+                divider(ui);
+                let title = tr!("settings-disable-rtss");
+                let desc = tr!("settings-disable-rtss-desc");
+                setting_row(ui, title, Some(desc), |ui| {
+                    if toggle(ui, &mut app.disable_rtss, title).changed()
+                        && let Err(e) = crate::rtss::save(app.backend.data_dir(), app.disable_rtss)
+                    {
+                        log::warn!("rtss: couldn't save the setting: {e}");
+                    }
+                });
+            }
+            divider(ui);
         }
-        divider(ui);
         setting_row(ui, tr!("settings-settings-file"), Some(tr!("settings-settings-file-desc")), |ui| {
             if pill(ui, tr!("settings-import-settings"), None, false).clicked() {
                 app.pick_settings_import(ui.ctx());
@@ -6352,15 +6373,21 @@ pub(super) fn slider_track(ui: &mut Ui, v: &mut f32, range: (f32, f32, f32), fro
 
 /// [`slider_track`] with the fill's start and the double-click's home apart.
 pub(super) fn slider_track_home(ui: &mut Ui, v: &mut f32, (lo, hi, step): (f32, f32, f32), fill_from: Option<f32>, home: Option<f32>, width: f32, name: &str) -> egui::Response {
+    #[cfg(not(target_os = "android"))]
     let (rect, mut resp) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click_and_drag());
+    #[cfg(not(target_os = "android"))]
+    let at = resp.interact_pointer_pos().filter(|_| resp.dragged() || resp.clicked());
+    // A finger that goes up or down over it scrolls the page.
+    #[cfg(target_os = "android")]
+    let (rect, mut resp) = ui.allocate_exact_size(vec2(width, 26.0), Sense::click());
+    #[cfg(target_os = "android")]
+    let at = crate::android::slider_touch(&resp);
     let track = Rect::from_center_size(rect.center(), vec2(rect.width() - 16.0, 4.0));
     let old = *v;
     // Back home on a double-click, as the equalizer's bands go back to 0.
     if let Some(home) = home.filter(|_| resp.double_clicked()) {
         *v = home;
-    } else if let Some(p) = resp.interact_pointer_pos()
-        && (resp.dragged() || resp.clicked())
-    {
+    } else if let Some(p) = at {
         let t = ((p.x - track.left()) / track.width()).clamp(0.0, 1.0);
         *v = (((lo + t * (hi - lo)) / step).round() * step).clamp(lo, hi);
     }
