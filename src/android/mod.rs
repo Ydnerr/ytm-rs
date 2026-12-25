@@ -50,6 +50,30 @@ pub fn between_bars(window: egui::Rect) -> egui::Rect {
     egui::Rect::from_min_max(points(inside.left, inside.top), points(inside.right, inside.bottom)).intersect(window)
 }
 
+/// How it runs here, for the log: after every 3 seconds of movement, the frames a second and
+/// what each cost this thread. Few frames that cost little were held back by the screen.
+pub fn note_frame() {
+    static SEEN: std::sync::Mutex<[f64; 6]> = std::sync::Mutex::new([0.0; 6]);
+    let clock = |id| {
+        let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+        // SAFETY: it only writes the time.
+        unsafe { libc::clock_gettime(id, &mut t) };
+        t.tv_sec as f64 * 1e3 + t.tv_nsec as f64 / 1e6
+    };
+    let (now, cpu) = (clock(libc::CLOCK_MONOTONIC), clock(libc::CLOCK_THREAD_CPUTIME_ID));
+    let [last, last_cpu, frames, ms, work, most] = &mut *SEEN.lock().unwrap();
+    let (gap, took) = (now - *last, cpu - *last_cpu);
+    (*last, *last_cpu) = (now, cpu);
+    // Further apart, nothing moved.
+    if gap < 90.0 {
+        (*frames, *ms, *work, *most) = (*frames + 1.0, *ms + gap, *work + took, most.max(took));
+    }
+    if *ms > 3000.0 {
+        log::info!("{:.0} frames a second, {:.1} ms of work each, {most:.0} at most", *frames * 1e3 / *ms, *work / *frames);
+        (*frames, *ms, *work, *most) = (0.0, 0.0, 0.0, 0.0);
+    }
+}
+
 mod layout;
 pub use layout::{Layout, slider_touch};
 

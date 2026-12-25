@@ -3275,6 +3275,7 @@ impl eframe::App for App {
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         #[cfg(target_os = "android")]
         {
+            crate::android::note_frame();
             self.touch.adapt_input(ctx, raw);
             raw.screen_rect = raw.screen_rect.map(crate::android::between_bars);
         }

@@ -31,6 +31,11 @@ public final class AeriActivity extends NativeActivity {
         } catch (android.system.ErrnoException e) { throw new IllegalStateException(e); }
         System.loadLibrary("aeri");
         super.onCreate(state);
+        // As fast as the screen goes: many phones hold an app they don't know at 60 Hz.
+        WindowManager.LayoutParams window = getWindow().getAttributes();
+        for (Display.Mode mode : getWindowManager().getDefaultDisplay().getSupportedModes())
+            window.preferredRefreshRate = Math.max(window.preferredRefreshRate, mode.getRefreshRate());
+        getWindow().setAttributes(window);
     }
 
     // Only the app's native threads call this. Blocking operations are dispatched

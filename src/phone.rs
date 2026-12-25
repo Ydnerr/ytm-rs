@@ -49,9 +49,10 @@ pub fn narrow() -> bool {
 /// The time to the next frame of what only moves along with the music: the progress line,
 /// the playing song's bars, the lyrics' words. `gap` on a computer, at least `phone` on a
 /// phone. A frame lays the whole page out again, and 30 to 60 a second for as long as the
-/// music plays kept a phone's processor busy and the phone warm.
+/// music plays kept a phone's processor busy and the phone warm. Android's are faster ones,
+/// where fewer frames look like a slow app.
 pub fn gap(gap: Duration, phone: Duration) -> Duration {
-    if on() { gap.max(phone) } else { gap }
+    if on() && !cfg!(target_os = "android") { gap.max(phone) } else { gap }
 }
 
 /// Back was pressed, and nothing open on the page took it.

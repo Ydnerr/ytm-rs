@@ -23,7 +23,7 @@ public final class PlayerService extends Service {
     private AudioFocusRequest focus;
     private AudioManager manager;
     private PowerManager.WakeLock awake;
-    private boolean focused;
+    private boolean focused, resume;
     private final BroadcastReceiver unplug = new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             if (playing && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) command(0, 0);
@@ -87,7 +87,13 @@ public final class PlayerService extends Service {
             .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
             .setOnAudioFocusChangeListener(change -> {
-                if (change < 0 && playing) { command(0, 0); paused(); }
+                if (change > 0 && resume) { resume = false; focused = true; command(1, 0); }
+                else if (change < 0 && playing) {
+                    // For a call or another app's video, the focus comes back, and the song with it.
+                    resume = change != AudioManager.AUDIOFOCUS_LOSS;
+                    focused = !resume;
+                    command(0, 0); paused();
+                }
             }).build();
         session = new MediaSession(this, "Aeri A");
         session.setCallback(new MediaSession.Callback() {
@@ -165,7 +171,7 @@ public final class PlayerService extends Service {
         active = null;
         awake.release();
         unregisterReceiver(unplug);
-        if (focused) manager.abandonAudioFocusRequest(focus);
+        manager.abandonAudioFocusRequest(focus);
         session.release();
         super.onDestroy();
     }
