@@ -1,4 +1,0 @@
-<!-- In the status bar, where an icon is one color. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#fff" android:pathData="M10,4h8v4h-6v8.5a3.5,3.5 0 1,1 -2,-3.16z"/>
-</vector>

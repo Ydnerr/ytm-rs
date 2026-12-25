@@ -1,4 +1,4 @@
-# Aeri on Android
+# Ferro, or Aeri on Android
 
 The app is the desktop's: its Rust entry point, egui interface, player, YouTube Music
 backend, themes and translations. `src/phone.rs` has what a phone changes, and
@@ -9,7 +9,10 @@ backend, themes and translations. `src/phone.rs` has what a phone changes, and
 | `android/native/AeriActivity.java` | the window, signing in, the file picker, links, sharing the log |
 | `android/native/PlayerService.java` | the notification, the lock screen, audio focus, headset buttons |
 | `src/android/` | calls to and from Java, a tap or a scroll, the space between the phone's bars |
+| `android/ferro.svg` | the logo. The launcher, the status bar and the app itself have copies of it (`res/drawable/`, `ferro.ico`) |
 | `vendor/winit` (`ytm-rs:` notes) | an app without a window goes on, so the next song plays |
+
+Where the text says Aeri it says Ferro here: `NAME` in `src/main.rs`.
 
 In portrait it has the phone layout. On its side it is wide enough for the desktop's.
 
@@ -37,7 +40,8 @@ with the same key, or Android wants the old app removed first, with its data. Ke
 dependencies and version in line with the one at the root.
 
 The workflow [aeri-android.yml](https://github.com/Ydnerr/pmos-build/blob/aeri-android/.github/workflows/aeri-android.yml)
-builds it, and tries it in an emulator: four songs with the screen off, Back, and turning it.
+builds it, and tries it in an emulator: songs with the screen off and in doze, a phone call,
+headset buttons, Back, turning it, and what a frame costs.
 
 ## Touch tests
 

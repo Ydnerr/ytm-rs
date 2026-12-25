@@ -44,7 +44,7 @@ fn bundle(lang: &str) -> Option<&'static FluentBundle<FluentResource>> {
         }
         for src in FILES[i].1 {
             // A test checks every file reads cleanly; a mistake still keeps the messages around it.
-            let resource = FluentResource::try_new((*src).to_owned()).unwrap_or_else(|(resource, _)| resource);
+            let resource = FluentResource::try_new(src.replace("Aeri", crate::NAME)).unwrap_or_else(|(resource, _)| resource);
             let _ = bundle.add_resource(resource);
         }
         bundle

@@ -5,9 +5,8 @@ BT=${BT:-$ANDROID_HOME/build-tools/35.0.0}
 PLATFORM=${PLATFORM:-$ANDROID_HOME/platforms/android-35/android.jar}
 NDK=${NDK:-$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64}
 out=$(pwd)/../build/native
-mkdir -p "$out"/{res/drawable-nodpi,classes,gen}
+mkdir -p "$out"/{classes,gen}
 cp -r res "$out"
-cp ../../assets/icon/icon.png "$out/res/drawable-nodpi"
 "$BT/aapt2" compile --dir "$out/res" -o "$out/res.zip"
 # An ID of its own, so it installs beside the official app. The Java code keeps its package.
 "$BT/aapt2" link -I "$PLATFORM" --manifest AndroidManifest.xml --java "$out/gen" -o "$out/base.apk" "$out/res.zip" \

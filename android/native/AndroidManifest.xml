@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
-    <application android:label="Aeri A" android:icon="@drawable/launcher" android:extractNativeLibs="true"
+    <application android:label="Ferro" android:icon="@drawable/launcher" android:extractNativeLibs="true"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".AeriActivity" android:exported="true" android:launchMode="singleTask"

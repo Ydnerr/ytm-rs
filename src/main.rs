@@ -94,6 +94,8 @@ use std::sync::{Arc, OnceLock};
 use crossbeam_channel::unbounded;
 
 /// Window size on first launch, and the smallest it may be (points).
+/// The app's name. On Android it's a changed version, under a name of its own.
+pub const NAME: &str = if cfg!(target_os = "android") { "Ferro" } else { "Aeri" };
 pub const DEFAULT_SIZE: [f32; 2] = [1200.0, 780.0];
 pub const MIN_SIZE: [f32; 2] = [760.0, 480.0];
 

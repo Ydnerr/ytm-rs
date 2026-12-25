@@ -96,7 +96,7 @@ public final class PlayerService extends Service {
                     command(0, 0); paused();
                 }
             }).build();
-        session = new MediaSession(this, "Aeri A");
+        session = new MediaSession(this, "Ferro");
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPause() { command(0, 0); paused(); }
             @Override public void onPlay() { command(1, 0); playing = true; refresh(); }
@@ -106,7 +106,7 @@ public final class PlayerService extends Service {
         });
         session.setActive(true);
         getSystemService(NotificationManager.class).createNotificationChannel(
-            new NotificationChannel(CHANNEL, "Aeri A", NotificationManager.IMPORTANCE_LOW));
+            new NotificationChannel(CHANNEL, "Ferro", NotificationManager.IMPORTANCE_LOW));
         IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(unplug, filter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(unplug, filter);
@@ -144,7 +144,7 @@ public final class PlayerService extends Service {
                 PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
             .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position, playing ? 1f : 0f).build());
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, AeriActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        startForeground(1, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.note).setLargeIcon(art)
+        startForeground(1, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.mark).setLargeIcon(art)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentTitle(title).setContentText(artist).setContentIntent(open)
             // Android 8–12 use explicit actions. Newer releases read the session state.

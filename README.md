@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="assets/icon/icon.png" alt="Aeri A app icon" width="96">
-  <h1>Aeri A</h1>
+  <img src="android/ferro.svg" alt="Ferro app icon" width="96">
+  <h1>Ferro</h1>
   <p><strong>YouTube Music on Android, without a browser.</strong></p>
 </div>
 
@@ -24,7 +24,7 @@ Android has nothing for these, so they are not in it: recognizing what plays, re
 
 ## If something is wrong
 
-- **The music stops with the screen off.** Some phones end apps they think are idle. Let Aeri A run in the background in the phone's battery settings.
+- **The music stops with the screen off.** Some phones end apps they think are idle. Let Ferro run in the background in the phone's battery settings.
 - **Something else.** Settings › About › Log files › Open shares the app's log as text. It does not hold your password or your sign-in.
 
 ## Building

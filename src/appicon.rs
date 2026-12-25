@@ -29,9 +29,10 @@ macro_rules! variant {
 }
 
 pub const CLASSIC: &str = "classic";
+const CLASSIC_ICO: &[u8] = if cfg!(target_os = "android") { include_bytes!("../android/native/ferro.ico") } else { include_bytes!("../assets/icon/icon.ico") };
 
 pub static ALL: &[Variant] = &[
-    Variant { id: CLASSIC, label: || crate::tr!("settings-app-icon-classic"), ico: include_bytes!("../assets/icon/icon.ico"), badge: include_bytes!("../site/badge/classic.png") },
+    Variant { id: CLASSIC, label: || crate::tr!("settings-app-icon-classic"), ico: CLASSIC_ICO, badge: include_bytes!("../site/badge/classic.png") },
     variant!("official", || "YT Music"),
     variant!("smilering", || crate::tr!("settings-app-icon-smile-ring")),
     variant!("gear", || crate::tr!("settings-app-icon-rust-gear")),
