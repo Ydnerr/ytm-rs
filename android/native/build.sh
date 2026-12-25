@@ -6,6 +6,8 @@ export NDK=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64
 export PATH="$NDK/bin:$PATH"
 export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$NDK/sysroot -isystem $NDK/lib/clang/18/include -D__ANDROID_API__=26"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_DEV_STRIP=debuginfo CARGO_INCREMENTAL=0
+# The library is `aeri`, not `ytm_rs`, which the log goes by on the desktop.
+export YTM_DEFAULT_LOG=${YTM_DEFAULT_LOG:-warn,aeri=info}
 export CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=false CARGO_PROFILE_DEV_OVERFLOW_CHECKS=false
 for arch in "${@:-aarch64}"; do
     triple=$arch-linux-android

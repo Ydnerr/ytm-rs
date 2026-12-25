@@ -2017,9 +2017,14 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
             && pill(ui, crate::tr!("ui-radio"), Some(icon::RADIO), false).clicked() {
                 acts.push(radio(first, &a.mix));
             }
+        let subscribe = if a.subscribed { crate::tr!("ui-subscribed") } else { crate::tr!("ui-subscribe") };
+        // In a scope of its own it doesn't wrap by itself, and made a phone's page too wide.
+        if ui.available_size_before_wrap().x < widgets::pill_width(ui, subscribe, None) {
+            ui.end_row();
+        }
         // Greyed out while a subscribe or unsubscribe runs: a click then wouldn't count.
         if a.channel_id.is_some()
-            && ui.add_enabled_ui(!subscribing, |ui| pill(ui, if a.subscribed { crate::tr!("ui-subscribed") } else { crate::tr!("ui-subscribe") }, None, false)).inner.clicked()
+            && ui.add_enabled_ui(!subscribing, |ui| pill(ui, subscribe, None, false)).inner.clicked()
         {
             acts.push(Action::Subscribe(!a.subscribed));
         }
@@ -2269,7 +2274,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                         app.actions.push(Action::Shuffle(songs.clone()));
                     }
                 }
-                if pill(ui, crate::tr!("nav-open-folder"), Some(icon::FOLDER_OPEN), false).clicked() {
+                if !cfg!(target_os = "android") && pill(ui, crate::tr!("nav-open-folder"), Some(icon::FOLDER_OPEN), false).clicked() {
                     crate::downloads::open_folder();
                 }
                 if !songs.is_empty() {
