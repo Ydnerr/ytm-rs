@@ -123,7 +123,7 @@ fn the_first_swipe_scrolls() {
         layout.adapt_input(&ctx, &mut raw);
         let mut offset = 0.;
         let mut output = ctx.run_ui(raw, |ui| {
-            let out = egui::ScrollArea::vertical().show(ui, |ui| ui.add_space(3000.));
+            let out = egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| ui.add_space(3000.));
             offset = out.state.clamped_offset().y;
         });
         output.textures_delta.clear();
