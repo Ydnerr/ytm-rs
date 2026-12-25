@@ -277,7 +277,7 @@ impl ListFind {
                 edit.request_focus();
             }
         }
-        if field.clicked() || ui.input(|i| i.modifiers.command && i.modifiers.shift && i.key_pressed(egui::Key::F)) {
+        if field.clicked() || ui.input(|i| super::actions::pressed_with(i, egui::Key::F, |m| m.command && m.shift)) {
             edit.request_focus();
         }
         changed

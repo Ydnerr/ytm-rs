@@ -777,14 +777,14 @@ impl App {
                 !typing
                     && i.events.iter().any(|e| matches!(e, egui::Event::Key { key: which, pressed: true, repeat: false, modifiers, .. } if *which == key &&!modifiers.ctrl && !modifiers.alt && !modifiers.command))
             };
-            let ctrl = |key| !editing && i.modifiers.ctrl && i.key_pressed(key);
-            let shift = |key| k(key) && i.modifiers.shift;
+            let ctrl = |key| !editing && pressed_with(i, key, |m| m.ctrl);
+            let shift = |key| k(key) && pressed_with(i, key, |m| m.shift);
             (
                 k(egui::Key::Space),
                 (!backup_prompt_open && i.pointer.button_pressed(egui::PointerButton::Extra1))
-                    || (i.modifiers.alt && i.key_pressed(egui::Key::ArrowLeft)),
+                    || pressed_with(i, egui::Key::ArrowLeft, |m| m.alt),
                 (!backup_prompt_open && i.pointer.button_pressed(egui::PointerButton::Extra2))
-                    || (i.modifiers.alt && i.key_pressed(egui::Key::ArrowRight)),
+                    || pressed_with(i, egui::Key::ArrowRight, |m| m.alt),
                 ctrl(egui::Key::ArrowRight) || shift(egui::Key::N),
                 ctrl(egui::Key::ArrowLeft) || shift(egui::Key::P),
                 k(egui::Key::L),
@@ -802,9 +802,9 @@ impl App {
                         if !editing && (*key == egui::Key::F5 || (*key == egui::Key::R && modifiers.ctrl)))
                 }),
                 // Quits for real, with Close to tray on too: GNOME has no tray to quit from (#143).
-                i.modifiers.command && i.key_pressed(egui::Key::Q),
+                pressed_with(i, egui::Key::Q, |m| m.command),
                 // The toast's Undo. With Shift it would be redo, which there isn't.
-                !editing && i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::Z),
+                !editing && pressed_with(i, egui::Key::Z, |m| m.command && !m.shift),
             )
         });
         let (space, back, fwd, next, prev, lyr, queue, like, full, esc, vol_up, vol_down, mini, refresh, quit, undo) = i;
@@ -1140,6 +1140,13 @@ fn unlike_versions(tracks: &[Track], disliked: impl Fn(&str) -> bool) -> UnlikeV
     versions
 }
 
+/// Whether `key` was pressed with the modifiers `held` wants, as they were at the press. A
+/// mouse button or macro key that sends Alt+← lets go of Alt within the same frame, and
+/// `i.modifiers` only has how the frame ended.
+pub(super) fn pressed_with(i: &egui::InputState, key: egui::Key, held: impl Fn(&egui::Modifiers) -> bool) -> bool {
+    i.events.iter().any(|e| matches!(e, egui::Event::Key { key: which, pressed: true, modifiers, .. } if *which == key && held(modifiers)))
+}
+
 /// N, and 0 to 9, pressed on their own: now playing open or shut, and a jump to that
 /// tenth of the song.
 #[derive(Debug, Default, PartialEq)]
@@ -1370,6 +1377,19 @@ mod bare_key_tests {
         frame(true);
         assert!(covered(&ctx), "an open modal");
         assert_eq!(bare_keys(&[bare(Key::N), bare(Key::Num1)], typing(&ctx), covered(&ctx)), BareKeys::default());
+    }
+
+    /// A mouse button set to Alt+←: Alt is up again when the frame ends.
+    #[test]
+    fn a_shortcut_within_one_frame_counts() {
+        let events = vec![Event::ModifiersChanged(Modifiers::ALT), press(Key::ArrowLeft, Modifiers::ALT), Event::ModifiersChanged(Modifiers::NONE)];
+        let ctx = egui::Context::default();
+        ctx.run_ui(egui::RawInput { events, ..Default::default() }, |_| {}).textures_delta.clear();
+        ctx.input(|i| {
+            assert!(!i.modifiers.alt);
+            assert!(pressed_with(i, Key::ArrowLeft, |m| m.alt));
+            assert!(!pressed_with(i, Key::ArrowLeft, |m| m.ctrl));
+        });
     }
 }
 

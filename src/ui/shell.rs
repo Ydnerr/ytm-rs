@@ -1493,7 +1493,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 edit.request_focus();
             }
         }
-        if field.clicked() || ui.input(|i| i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::F)) {
+        if field.clicked() || ui.input(|i| super::actions::pressed_with(i, egui::Key::F, |m| m.command && !m.shift)) {
             edit.request_focus();
         }
         if edit.changed() {
@@ -3411,7 +3411,7 @@ fn pick_bar(app: &mut App, ctx: &egui::Context, area: Rect, salt: &str) {
         } else {
             None
         };
-        all = ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::A));
+        all = ctx.input(|i| super::actions::pressed_with(i, egui::Key::A, |m| m.command));
     }
     if let Some(down) = extend {
         let from = app.queue.sel.cursor.or(app.queue.sel.anchor).unwrap_or(0);
