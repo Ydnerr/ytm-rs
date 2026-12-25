@@ -3025,6 +3025,12 @@ fn phone_bar(app: &mut App, ui: &mut Ui) {
     let space = ui.interact(full, ui.scope_id().with("phone-space"), Sense::click());
     super::bar_swipe::swipe(app, ui.ctx(), full, "bar", None);
     let Some(t) = track else { return phone_tabs(app, ui, full) };
+    // Now playing's big cover, this song's and the next's, before it shows: over mobile data
+    // it'd be a blur at first.
+    let px: u32 = ui.ctx().data(|d| d.get_temp(egui::Id::unique("np-cover-px"))).unwrap_or(960);
+    for t in [Some(&t), app.queue.upcoming()].into_iter().flatten() {
+        widgets::preload_cover(ui.ctx(), &t.thumbs, px);
+    }
     if app.np_open {
         return phone_controls(app, ui, full, &t);
     }

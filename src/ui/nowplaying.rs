@@ -1339,6 +1339,7 @@ fn cover_glyph(ui: &Ui, c: egui::Pos2, glyph: char, px: f32, key: &str, name: &s
 #[allow(clippy::too_many_arguments)]
 fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Track, no_lyrics: bool, now: f64, px: u32, stacked: Option<(f32, f32)>) {
     use crate::preset::Shape;
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("np-cover-px"), px));
     let look = app.look();
     let cs = &look.cover;
     let np = &look.now_playing;
