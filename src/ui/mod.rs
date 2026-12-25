@@ -1343,7 +1343,8 @@ impl App {
         // Dev hook: YTM_FONT=<font name> tries a font without saving it.
         theme::set_font_choice(&dev_var("YTM_FONT").map(str::to_owned).or_else(|| get("font")).unwrap_or_default());
         theme::set_lyric_font_choice(&get("lyric_font").unwrap_or_default());
-        let discord_enabled = get("discord_enabled").is_none_or(|v| v == "1");
+        // A phone has no Discord beside the app to look for, every 15 seconds.
+        let discord_enabled = !crate::phone::on() && get("discord_enabled").is_none_or(|v| v == "1");
         let remote_enabled = get("remote_enabled").is_some_and(|v| v == "1");
         let sing_on = get("sing_on").is_some_and(|v| v == "1");
         let sing_model = get("sing_model");

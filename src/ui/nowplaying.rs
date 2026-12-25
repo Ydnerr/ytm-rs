@@ -972,6 +972,10 @@ fn np_rects(area: Rect, fullscreen: bool) -> (Rect, Rect) {
 /// Whether the cover stacks over the panel in `content` (a portrait monitor, or a tall,
 /// narrow window). It's kept across frames so a window resized near the line doesn't flip.
 fn portrait_layout(ctx: &egui::Context, content: Rect) -> bool {
+    // A phone, however tall, has room for one or the other.
+    if crate::phone::narrow() {
+        return false;
+    }
     let id = egui::Id::unique("np-portrait");
     let was = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     let now = is_portrait(content.size(), was);

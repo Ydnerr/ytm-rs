@@ -1,0 +1,5 @@
+<!-- The app's icon on a tile of its own. Without one, launchers put it on a white one. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background><color android:color="#2a0a14"/></background>
+    <foreground><inset android:drawable="@drawable/icon" android:inset="22%"/></foreground>
+</adaptive-icon>

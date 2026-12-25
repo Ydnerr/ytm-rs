@@ -137,7 +137,8 @@ public final class PlayerService extends Service {
                 PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
             .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, position, playing ? 1f : 0f).build());
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, AeriActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        startForeground(1, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.icon).setLargeIcon(art)
+        startForeground(1, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.note).setLargeIcon(art)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentTitle(title).setContentText(artist).setContentIntent(open)
             // Android 8–12 use explicit actions. Newer releases read the session state.
             .setOnlyAlertOnce(true)
