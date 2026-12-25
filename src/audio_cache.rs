@@ -133,6 +133,10 @@ pub fn open(data_dir: &Path, video_id: &str, want_premium: bool) -> Option<Arc<S
         log::info!("{video_id}: kept copy is the standard stream, and Premium's is due; not using it");
         return None;
     }
+    if matches!(h.itag, Some(249 | 250)) && !crate::innertube::LOW.load(std::sync::atomic::Ordering::Relaxed) {
+        log::info!("{video_id}: kept copy is in low quality; not using it");
+        return None;
+    }
     crate::cache::touch(&path);
     log::info!("{video_id}: playing the copy kept on disk");
     data.drain(..start);

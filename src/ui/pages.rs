@@ -3562,12 +3562,32 @@ fn settings_sound(app: &mut App, ui: &mut Ui) {
             }
         });
         divider(ui);
-        setting_row(ui, tr!("settings-high-quality-audio"), Some(tr!("settings-high-quality-audio-desc")), |ui| {
-            if toggle(ui, &mut app.high_quality, tr!("settings-high-quality-audio")).changed() {
-                app.backend.set_high_quality(app.high_quality);
+        if cfg!(target_os = "android") {
+            let names = [tr!("settings-quality-low"), tr!("settings-quality-normal"), tr!("settings-quality-high")];
+            for (on_mobile, title) in [(1, tr!("settings-quality-mobile")), (0, tr!("settings-quality-wifi"))] {
+                let quality = &mut app.audio_quality[on_mobile];
+                setting_row(ui, title, (on_mobile == 1).then(|| tr!("settings-quality-desc")), |ui| {
+                    let btn = dropdown_button(ui, names[usize::from(*quality).min(2)], 120.0, title);
+                    widgets::menu_popup(&btn).show(|ui| {
+                        widgets::menu_body(ui, 120.0);
+                        for (q, name) in (0u8..).zip(names) {
+                            if option_row(ui, name, q == *quality).clicked() {
+                                *quality = q;
+                                ui.close();
+                            }
+                        }
+                    });
+                });
+                divider(ui);
             }
-        });
-        divider(ui);
+        } else {
+            setting_row(ui, tr!("settings-high-quality-audio"), Some(tr!("settings-high-quality-audio-desc")), |ui| {
+                if toggle(ui, &mut app.high_quality, tr!("settings-high-quality-audio")).changed() {
+                    app.backend.set_quality(app.high_quality, false);
+                }
+            });
+            divider(ui);
+        }
         stereo_settings(app, ui);
         divider(ui);
         // Android picks the output itself.

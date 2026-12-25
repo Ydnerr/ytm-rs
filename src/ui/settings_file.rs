@@ -23,7 +23,7 @@ pub const MAX_BYTES: u64 = 1 << 20;
 pub const KEYS: &[&str] = &[
     // Playback
     "autoplay", "double_click_to_play", "smart_shuffle", "shuffle_unplayed_albums", "normalize", "log_volume", "volume_step", "pause_fade", "skip_silence",
-    "pick_up_queue", "resume_on_open", "keep_screen_on", "high_quality", "backup_stream", "music_premium", "play_songs", "show_video", "video_quality",
+    "pick_up_queue", "resume_on_open", "keep_screen_on", "high_quality", "audio_quality", "backup_stream", "music_premium", "play_songs", "show_video", "video_quality",
     "video_fill", "ambient_light", "animated_covers", "sponsorblock", "gapless", "crossfade", "crossfade_secs", "crossfade_style",
     "crossfade_skips", "eq", "eq_gains", "eq_no_clip", "crossfeed", "mono", "balance", "tempo", "keep_pitch", "reverb_room", "sing_on", "sing_level", "sing_model",
     // Content
@@ -72,7 +72,7 @@ fn fits(k: &str, v: &str) -> bool {
     let number = |v: &str| v.parse::<f64>().is_ok_and(f64::is_finite);
     match k {
         "eq_gains" => v.split(',').all(number),
-        "hidden_home_sections" | "hidden_tracks" | "discord" => serde_json::from_str::<serde_json::Value>(v).is_ok(),
+        "audio_quality" | "hidden_home_sections" | "hidden_tracks" | "discord" => serde_json::from_str::<serde_json::Value>(v).is_ok(),
         "flat_color" => crate::preset::hex(v).is_some(),
         "anim_speed" => v == "off" || number(v),
         _ if NUMBERS.contains(&k) => number(v),

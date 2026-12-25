@@ -4442,16 +4442,16 @@ impl Backend {
 
     /// What a prefetch is opened for: High quality, the backup stream, Music Premium set
     /// by hand, and the list of the user's sources. Changed while one is under way, it's
-    /// dropped (`set_high_quality`, `set_backup_stream`, `set_music_premium`,
+    /// dropped (`set_quality`, `set_backup_stream`, `set_music_premium`,
     /// `sources_changed`).
     fn stream_settings(&self) -> StreamSettings {
         StreamSettings::read(&self.hq, &self.backup_stream, &self.music_premium)
     }
 
     /// The next song, fetched ahead in the old quality, is fetched again in the new one.
-    pub fn set_high_quality(&self, on: bool) {
+    pub fn set_quality(&self, high: bool, low: bool) {
         let mut prefetched = self.prefetched.lock().unwrap();
-        if self.hq.swap(on, Ordering::Relaxed) != on {
+        if (self.hq.swap(high, Ordering::Relaxed) != high) | (innertube::LOW.swap(low, Ordering::Relaxed) != low) {
             let next = prefetched.take();
             drop(prefetched);
             self.drop_next(next);
@@ -5491,6 +5491,7 @@ fn drop_prefetch(prefetched: &StreamSlot) {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct StreamSettings {
     high_quality: bool,
+    low_quality: bool,
     backup_stream: bool,
     /// Settings › Account › My account has YouTube Music Premium.
     music_premium: bool,
@@ -5502,6 +5503,7 @@ impl StreamSettings {
     fn read(hq: &std::sync::atomic::AtomicBool, backup_stream: &std::sync::atomic::AtomicBool, music_premium: &std::sync::atomic::AtomicBool) -> Self {
         Self {
             high_quality: hq.load(Ordering::Relaxed),
+            low_quality: innertube::LOW.load(Ordering::Relaxed),
             backup_stream: backup_stream.load(Ordering::Relaxed),
             music_premium: music_premium.load(Ordering::Relaxed),
             sources: crate::sources::changes(),
@@ -6735,7 +6737,7 @@ mod resolve_tests {
     }
 
     fn run_key(video_id: &str) -> RunKey {
-        RunKey { video_id: video_id.into(), source: Source::YtDlp, format: ytdlp::Format::File, asking_as: (1, 0), settings: StreamSettings { high_quality: false, backup_stream: false, music_premium: false, sources: 0 }, ytdlp: 0 }
+        RunKey { video_id: video_id.into(), source: Source::YtDlp, format: ytdlp::Format::File, asking_as: (1, 0), settings: StreamSettings { high_quality: false, low_quality: false, backup_stream: false, music_premium: false, sources: 0 }, ytdlp: 0 }
     }
 
     #[test]

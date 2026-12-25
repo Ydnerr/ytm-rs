@@ -103,6 +103,12 @@ pub mod turnstile {
     }
 }
 
+static MOBILE_DATA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn on_mobile_data() -> bool {
+    MOBILE_DATA.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 use souvlaki::{MediaControlEvent, MediaPosition};
 type Handler = Box<dyn Fn(MediaControlEvent) + Send + Sync>;
 static CONTROLS: std::sync::Mutex<Option<Handler>> = std::sync::Mutex::new(None);
@@ -121,6 +127,7 @@ pub extern "system" fn Java_app_aerimusic_android_PlayerService_command(
         2 => MediaControlEvent::Next,
         3 => MediaControlEvent::Previous,
         4 => MediaControlEvent::SetPosition(MediaPosition(std::time::Duration::from_millis(pos.max(0) as u64))),
+        5 => return MOBILE_DATA.store(pos == 1, std::sync::atomic::Ordering::Relaxed),
         _ => return,
     };
     if let Ok(guard) = CONTROLS.lock() && let Some(send) = &*guard { send(ev); }

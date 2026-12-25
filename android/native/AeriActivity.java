@@ -3,7 +3,7 @@ package app.aerimusic.android;
 import android.app.*;
 import android.content.*;
 import android.database.Cursor;
-import android.net.Uri;
+import android.net.*;
 import android.os.*;
 import android.provider.OpenableColumns;
 import android.system.Os;
@@ -36,6 +36,11 @@ public final class AeriActivity extends NativeActivity {
         for (Display.Mode mode : getWindowManager().getDefaultDisplay().getSupportedModes())
             window.preferredRefreshRate = Math.max(window.preferredRefreshRate, mode.getRefreshRate());
         getWindow().setAttributes(window);
+        getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+            @Override public void onCapabilitiesChanged(Network network, NetworkCapabilities now) {
+                PlayerService.command(5, now.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) ? 1 : 0);
+            }
+        });
     }
 
     // Only the app's native threads call this. Blocking operations are dispatched

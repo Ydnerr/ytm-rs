@@ -15,6 +15,9 @@ use crate::locale::ENGLISH;
 pub const UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 pub const IOS_PRODUCER_UA: &str = "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
 
+/// Whether songs play in low quality (Android, for the network it's on: `App::audio_quality`).
+pub static LOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// The audio format a stream is picked in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Want {
@@ -124,7 +127,12 @@ pub async fn ios_producer_audio_stream(http: &reqwest::Client, video_id: &str, v
 fn pick_audio(resp: &Value, video_id: &str, want: Want, client_label: &str) -> anyhow::Result<Stream> {
     // Opus in WebM (251) when it's wanted; AAC-LC in MP4 (140), HE-AAC (139) as fallbacks.
     let formats = resp["streamingData"]["adaptiveFormats"].as_array().map(Vec::as_slice).unwrap_or_default();
-    let itags: &[u64] = if want == Want::Aac { &[140, 139] } else { &[251, 140, 139] };
+    let itags: &[u64] = match want {
+        Want::Aac => &[140, 139],
+        // Opus at about 50 and 70 kbps.
+        Want::Play if LOW.load(std::sync::atomic::Ordering::Relaxed) => &[249, 250, 251, 140, 139],
+        _ => &[251, 140, 139],
+    };
     itags
         .iter()
         .find_map(|itag| {
@@ -135,7 +143,7 @@ fn pick_audio(resp: &Value, video_id: &str, want: Want, client_label: &str) -> a
                 size: f["contentLength"].as_str()?.parse().ok()?,
                 duration_ms: f["approxDurationMs"].as_str().and_then(|d| d.parse().ok()).unwrap_or(0),
                 loudness_db: loudness(resp, f),
-                opus: *itag == 251,
+                opus: matches!(itag, 249..=251),
                 itag: *itag as u32,
                 bitrate: bitrate(f),
             })

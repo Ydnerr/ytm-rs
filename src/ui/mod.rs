@@ -796,6 +796,8 @@ pub struct App {
     /// Music keeps the screen on and unlocked too, not only a video.
     keep_screen_on: bool,
     high_quality: bool,
+    /// Android's, on Wi-Fi and on mobile data: 0 low, 1 normal, 2 high.
+    audio_quality: [u8; 2],
     backup_stream: bool,
     /// Settings › Account: the account counts as having YouTube Music Premium, for when
     /// the check misses it (#1220).
@@ -1373,7 +1375,7 @@ impl App {
         let logged_in = backend.is_logged_in();
         saved::reset(logged_in);
         // Before any request: a song started at launch (dev hooks) must see this setting.
-        backend.set_high_quality(get("high_quality").is_none_or(|v| v == "1"));
+        backend.set_quality(get("high_quality").is_none_or(|v| v == "1"), false);
         let backup_stream = get("backup_stream").is_some_and(|v| v == "1");
         backend.set_backup_stream(backup_stream);
         let music_premium = get("music_premium").is_some_and(|v| v == "1");
@@ -1560,6 +1562,7 @@ impl App {
             skip_silence: get("skip_silence").is_some_and(|v| v == "1"),
             keep_screen_on: get("keep_screen_on").is_some_and(|v| v == "1"),
             high_quality: get("high_quality").is_none_or(|v| v == "1"),
+            audio_quality: get("audio_quality").and_then(|v| serde_json::from_str(&v).ok()).unwrap_or([2; 2]),
             backup_stream,
             music_premium,
             audio_cache,
@@ -2562,6 +2565,11 @@ impl eframe::App for App {
 
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         pace::frame(ctx);
+        #[cfg(target_os = "android")]
+        {
+            let quality = self.audio_quality[usize::from(crate::android::on_mobile_data())];
+            self.backend.set_quality(quality == 2, quality == 0);
+        }
         // Before anything is timed this frame: toasts and the recognize window expire here.
         theme::set_anim_speed(ctx, self.anim_speed);
         theme::set_rubber_band(ctx, self.rubber_band);
@@ -3442,6 +3450,7 @@ impl App {
         storage.set_string("resume_on_open", b(self.resume_on_open));
         storage.set_string("keep_screen_on", b(self.keep_screen_on));
         storage.set_string("high_quality", b(self.high_quality));
+        storage.set_string("audio_quality", format!("{:?}", self.audio_quality));
         storage.set_string("backup_stream", b(self.backup_stream));
         storage.set_string("music_premium", b(self.music_premium));
         storage.set_string("audio_cache", b(self.audio_cache));

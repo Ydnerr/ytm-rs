@@ -11,7 +11,8 @@ import java.net.URL;
 import org.json.*;
 
 public final class PlayerService extends Service {
-    private static native void command(int action, long position);
+    // Pause, play, next, previous, seek to `position`, and whether the phone is on mobile data.
+    static native void command(int action, long position);
     private static final String CHANNEL = "playback";
     private static PlayerService active;
     private static String title = "", artist = "", album = "", cover = "";
