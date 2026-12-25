@@ -108,9 +108,12 @@ fn android_main(app: android_activity::AndroidApp) {
     *android::ACTIVITY.lock().unwrap() = Some(app.clone());
     if let Err(e) = run(Some(app)) {
         log::error!("Aeri startup failed: {e}");
+        // The message says why.
+        std::thread::sleep(std::time::Duration::from_secs(5));
     }
-    android::controls(None);
-    android::ACTIVITY.lock().unwrap().take();
+    // The activity is closed. Opened again, it gets a process of its own: this one's event
+    // loop, player and settings were for one run.
+    unsafe { libc::_exit(0) }
 }
 
 #[cfg(not(target_os = "android"))]

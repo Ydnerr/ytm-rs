@@ -18,6 +18,7 @@ public final class PlayerService extends Service {
     private MediaSession session;
     private AudioFocusRequest focus;
     private AudioManager manager;
+    private PowerManager.WakeLock awake;
     private boolean focused;
     private final BroadcastReceiver unplug = new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
@@ -57,6 +58,8 @@ public final class PlayerService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         active = this;
+        awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aeri:playback");
+        awake.setReferenceCounted(false);
         manager = getSystemService(AudioManager.class);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -121,6 +124,8 @@ public final class PlayerService extends Service {
             .addAction(control(android.R.drawable.ic_media_next, next, 2))
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken())
                 .setShowActionsInCompactView(0, 1, 2)).build());
+        // Awake for the next song to come with the screen off.
+        if (playing) awake.acquire(); else awake.release();
         if (playing && !focused) {
             focused = manager.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
             if (!focused) { command(0, 0); paused(); }
@@ -134,6 +139,7 @@ public final class PlayerService extends Service {
 
     @Override public void onDestroy() {
         active = null;
+        awake.release();
         unregisterReceiver(unplug);
         if (focused) manager.abandonAudioFocusRequest(focus);
         session.release();

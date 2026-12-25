@@ -34,6 +34,12 @@ pub(crate) use crate::icon::NoIcon as PlatformIcon;
 
 static HAS_FOCUS: AtomicBool = AtomicBool::new(true);
 
+/// ytm-rs: whether the window is out of sight.
+fn occluded<T>(yes: bool) -> event::Event<T> {
+    let event = event::WindowEvent::Occluded(yes);
+    event::Event::WindowEvent { window_id: window::WindowId(WindowId), event }
+}
+
 /// Returns the minimum `Option<Duration>`, taking into account that `None`
 /// equates to an infinite timeout, not a zero timeout (so can't just use
 /// `Option::min`)
@@ -139,6 +145,8 @@ pub struct EventLoop<T: 'static> {
     user_events_receiver: PeekableReceiver<T>, // must wake looper whenever something gets sent
     loop_running: bool,                        // Dispatched `NewEvents<Init>`
     running: bool,
+    /// ytm-rs: the window was taken away (see `MainEvent::TerminateWindow`).
+    window_lost: bool,
     pending_redraw: bool,
     cause: StartCause,
     ignore_volume_keys: bool,
@@ -188,6 +196,7 @@ impl<T: 'static> EventLoop<T> {
             user_events_receiver: PeekableReceiver::from_recv(user_events_receiver),
             loop_running: false,
             running: false,
+            window_lost: false,
             pending_redraw: false,
             cause: StartCause::Init,
             ignore_volume_keys: attributes.ignore_volume_keys,
@@ -212,16 +221,24 @@ impl<T: 'static> EventLoop<T> {
 
             match event {
                 MainEvent::InitWindow { .. } => {
+                    if std::mem::take(&mut self.window_lost) {
+                        callback(event::Event::Suspended, self.window_target());
+                    }
                     callback(event::Event::Resumed, self.window_target());
+                    callback(occluded(false), self.window_target());
                 },
+                // ytm-rs: with the screen off or another app in front, the window is gone, and a
+                // suspended app hears nothing more: the music stopped at the end of the song. It
+                // goes on as one whose window is covered, with nothing drawn, and is suspended
+                // for the moment the next window takes the old one's place (above).
                 MainEvent::TerminateWindow { .. } => {
-                    callback(event::Event::Suspended, self.window_target());
+                    self.window_lost = true;
+                    callback(occluded(true), self.window_target());
                 },
                 MainEvent::WindowResized { .. } => resized = true,
                 MainEvent::RedrawNeeded { .. } => pending_redraw = true,
-                MainEvent::ContentRectChanged { .. } => {
-                    warn!("TODO: find a way to notify application of content rect change");
-                },
+                // ytm-rs: laid out again, between the status and navigation bars.
+                MainEvent::ContentRectChanged { .. } => pending_redraw = true,
                 MainEvent::GainedFocus => {
                     HAS_FOCUS.store(true, Ordering::Relaxed);
                     callback(
@@ -286,11 +303,8 @@ impl<T: 'static> EventLoop<T> {
                     // XXX: how to forward this state to applications?
                     warn!("TODO: forward onStop notification to application");
                 },
-                MainEvent::Destroy => {
-                    // XXX: maybe exit mainloop to drop things before being
-                    // killed by the OS?
-                    warn!("TODO: forward onDestroy notification to application");
-                },
+                // ytm-rs: the activity's thread waits for this one to end.
+                MainEvent::Destroy => self.window_target.p.exit(),
                 MainEvent::InsetsChanged { .. } => {
                     // XXX: how to forward this state to applications?
                     warn!("TODO: handle Android InsetsChanged notification");
@@ -329,7 +343,7 @@ impl<T: 'static> EventLoop<T> {
             }
         }
 
-        if self.running {
+        if self.running && !self.window_lost {
             if resized {
                 let size = if let Some(native_window) = self.android_app.native_window().as_ref() {
                     let width = native_window.width() as _;
@@ -549,7 +563,9 @@ impl<T: 'static> EventLoop<T> {
         self.pending_redraw |= self.redraw_flag.get_and_reset();
 
         timeout =
-            if self.running && (self.pending_redraw || self.user_events_receiver.has_incoming()) {
+            if (self.running && !self.window_lost && self.pending_redraw)
+                || self.user_events_receiver.has_incoming()
+            {
                 // If we already have work to do then we don't want to block on the next poll
                 Some(Duration::ZERO)
             } else {
@@ -577,11 +593,9 @@ impl<T: 'static> EventLoop<T> {
                     //
                     // For now, user_events and redraw_requests are the only reasons to expect
                     // a wake up here so we can ignore the wake up if there are no events/requests.
-                    // We also ignore wake ups while suspended.
+                    // ytm-rs: not ignored while paused, when the song ends all the same.
                     self.pending_redraw |= self.redraw_flag.get_and_reset();
-                    if !self.running
-                        || (!self.pending_redraw && !self.user_events_receiver.has_incoming())
-                    {
+                    if !self.pending_redraw && !self.user_events_receiver.has_incoming() {
                         return;
                     }
                 },

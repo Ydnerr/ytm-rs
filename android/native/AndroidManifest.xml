@@ -4,12 +4,13 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
     <application android:label="Aeri" android:icon="@drawable/icon" android:extractNativeLibs="true"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".AeriActivity" android:exported="true" android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|screenLayout|smallestScreenSize|uiMode|density"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|screenLayout|smallestScreenSize|uiMode|density|locale|layoutDirection|fontScale|navigation|touchscreen|mcc|mnc|colorMode"
             android:windowSoftInputMode="adjustPan">
             <meta-data android:name="android.app.lib_name" android:value="aeri"/>
             <intent-filter>
